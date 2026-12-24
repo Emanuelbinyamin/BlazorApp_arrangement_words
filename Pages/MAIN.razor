@@ -1,0 +1,422 @@
+﻿@page "/ma"
+<!-- Emanuel Binyamin only
+    I alsoi uses the strac
+-->
+<link href="css/guessing_game.css" rel="stylesheet" />
+<title> Guessing game 🤔?!...</title>
+<!--ניתן יהיה לפנות למשאב זה בכל עמוד בו נרצה למחלקת  שירות זאת-->
+@using BlazorApp_arrangement_words.Data
+<!--הפנייה-->
+@inject WordsService WordsService
+@inject IJSRuntime JSRuntime
+
+
+<!--כותרות -->
+@if (WordsService.IsFirstPlayer)
+{
+    <div title="player1" class="header">Insert the words </div>
+}
+else if (is_same_words)//winner
+{
+    <div class="header">Winner</div>
+}
+else if (messege == "..Failed..")//wrong--loser
+{
+    <div class="header">Losserrr!</div>
+}
+else if (!WordsService.IsFirstPlayer)
+{
+    <div title="player2" class="header">Play...! </div>
+}
+<!--מבנה-->
+<div class="row">
+    <div class="leftcolumn">
+        @if (isItemClick == true)
+        {
+            if (WordsService.IsFirstPlayer)
+            {
+                //first player -1
+                <div>
+                    <ul class="ul">
+                        <!--לולאה העוברת על כל תאי מערך המילים ממחלקת השירות.-->
+                        @for (int i = 0; i < WordsService.Words.Length; i++)
+                        {
+
+                            //הלולאה עוברת על כל הלולאות עד האחרון, ולכן בסוף המספר יהיה הסופי ולא במיקום הספציפי
+                            int currentIndex = i;
+                            <li class="li centerd @(WordsService.SelectedWordIndex == i ? "selected" : "hover_li")">
+                                @WordsService.Words[i]
+                            </li>
+                        }
+                    </ul>
+                </div>
+
+
+            }
+
+            else if (is_same_words)//winner
+            {
+
+                ////
+                <p>@new_msg</p>
+                if (is_finished_adding)
+                {
+                    is_finished_adding = false;
+                    Task.Run(() => my_msg("winnerrr!"));
+                }
+                <div class="play-again-container" style="display:@display_playAgain">
+                    <div class="divtoinfotmationpage">
+                        <h2>Do you want to play again?!</h2>
+                        <br />
+                        <h2> -- <b>SURE!</b> --</h2>
+                        <button class="buttonPlayAgain" @onclick="PlayAgain">⟳ Play! ⟳</button>
+                    </div>
+                </div>
+            }
+            else if (messege == "..Failed..")//wrong-->loser
+            {
+                <p>@new_msg</p>
+                if (is_finished_adding)
+                {
+                    is_finished_adding = false;
+                    Task.Run(() => my_msg("losserr!"));
+                }
+                <div class="play-again-container" style="display:@display_playAgain">
+                    <div class="divtoinfotmationpage">
+                        <h2>Do you want to play again?!</h2>
+                        <br />
+                        <h2> -- <b>SURE!</b> --</h2>
+                        <button class="buttonPlayAgain" @onclick="PlayAgain">⟳ Play! ⟳</button>
+                    </div>
+                </div>
+                <br />
+
+                //<img class="subscribepic" style="width:@(width_pic_grow+"%");" src="images/hanged6.jpeg">
+            }
+            else
+            {
+                //seconed player -2
+                <div>
+                    <ul class="ul">
+                        <!--לולאה העוברת על כל תאי מערך המילים ממחלקת השירות.-->
+                        @for (int i = 0; i < WordsService.Words.Length; i++)
+                        {
+                            //הלולאה עוברת על כל הלולאות עד האחרון, ולכן בסוף המספר יהיה הסופי ולא במיקום הספציפי
+                            int currentIndex = i;
+                            <li @onclick="() => WordsService.SelectWord(currentIndex)"
+                                class="li centerd @(WordsService.SelectedWordIndex == i ? "selected" : "hover_li")">
+                                @WordsService.Words[i]
+                            </li>
+                        }
+                    </ul>
+                </div>
+                <div class="centerd" onmouseover=@(cursor_no_drop)>
+                    <button @onclick="MoveUp" style="cursor:@no_drop_up;" class="up" disabled="@(!WordsService.CanMoveup)">up ⬆️ </button><!---->
+                    <button @onclick="MoveDown" style="cursor:@no_drop_down;" class="down" disabled="@(!WordsService.CanMoveDown)">down ⬇️ </button><!-- -->
+                    <button @onclick="Check_Answer" class="Check_Answer">Check Answer </button>
+                </div>
+                <!--the bottons-->
+            }
+
+            <div class="msg_div">
+                <span class="msg_span">@messege</span>
+            </div>
+        }
+        else
+        {
+            //waiting for him to choose the length.
+            <br />
+            <button @onclick="hangman_chess_on">animation</button>
+            //it't cann't change the rotation , just once, thats why its not in the :"hangman_chess"
+            <div class="hangman_stability">
+                <div class="hangman-container" style="transform: rotate(@rotation2)">
+                    @((MarkupString)structer_chess)
+                </div>
+            </div>
+        }
+    </div>
+
+
+    <div class="rightcolumn">
+        @if (!WordsService.IsFirstPlayer)//שחקן 2
+        {
+            <div>
+                <h2>ERRORS:</h2>
+
+                <img class="img" src="images/myimage (2).jpg" />
+            </div>
+
+
+            <div class="divtoinfotmationpage">
+                <p>trys:</p>
+                <p class="thelinktoinformationpage">
+                    <b>@**@</b>
+                </p>
+            </div>
+        }
+        else if (WordsService.IsFirstPlayer)//שחקן 1 הצגת אורך מילים שניתנת לשינוי
+        {
+            if (isItemClick == false)
+            {
+
+
+                <button title="you could change the Word's Length" class="custom_button_ShowList" @onclick="ShowList">@buttom_points Word's Length: <b>@WordsService.MAX_WORDS2</b> @buttom_points</button>
+
+                <span></span>
+
+                <div class="list-container" style="display: @(showList ? "inline" : "none")">
+                    <ul>
+                        @for (int i = 3; i <= 8; i++)
+                        {
+                            int k = i;
+                            <li class="list-item" @onclick="() => ItemClick(k)">@i</li>
+                        }
+                    </ul>
+                </div>
+                <br />
+                <button title="Are you sure- change the Word's Length" class="custom_button_isItemClick" @onclick="isItemClick_change_forever ">change! Length</button>
+
+            }
+            else
+            {
+                <input type="txt" @bind-value="word" />
+
+                <br />
+                <button @onclick="Add_word" class="Add_word @(!WordsService.CanAddWord || !isItemClick ? "cursor" : "")" disabled="@(!WordsService.CanAddWord || !isItemClick)">add word</button>
+                <button @onclick="WordsService.RemoveLastWord" class="RemoveLastWord @(!WordsService.CanRemoveWord ? "cursor" : "")" disabled="@(!WordsService.CanRemoveWord)">remove last word</button>
+                <button @onclick="WordsService.MoveToSecondPlayer" class="MoveToSecondPlayer @(!WordsService.CanMoveToSeconedPlayer ? "cursor" : "")" disabled="@(!WordsService.CanMoveToSeconedPlayer)">Next User</button>
+                //@*when he can't MoveToSeconedPlayer-- it's shows fine*@
+
+
+
+            }
+        }
+
+    </div>
+</div>
+
+<div class="footer">Word Arrangement game!</div>
+
+@code {
+    //animation
+    private int rotation = 0;
+    private string rotation2 = "";
+    private async void RotateQueen()
+    {
+        Thread.Sleep(700);
+        rotation += 90;
+        rotation2 = rotation + "deg";
+        await InvokeAsync(StateHasChanged);//טוען מחדש את החלק של הhtml
+        RotateQueen();
+    }
+    private string structer_chess = "";
+    public void hangman_chess_on()
+    {
+        Task.Run(() => hangman_chess());
+        Task.Run(() => RotateQueen());
+
+    }
+    public async void hangman_chess()
+    {
+        structer_chess = "";
+        structer_chess += "        <div class='hangman-row'>";
+        structer_chess += "            <div class='hangman-column' id='column10'></div>";
+        structer_chess += "        </div>";
+        structer_chess += "        <div class='hangman-row'>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "        </div>";
+        structer_chess += "        <div class='hangman-row'>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "        </div>";
+        structer_chess += "        <div class='hangman-row'>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "        </div>";
+        structer_chess += "        <div class='hangman-row'>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "        </div>";
+        structer_chess += "        <div class='hangman-row'>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "        </div>";
+        structer_chess += "        <div class='hangman-row'>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "        </div>";
+        structer_chess += "        <div class='hangman-row'>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "        </div>";
+        structer_chess += "        <div class='hangman-row'>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "        </div>";
+        structer_chess += "        <div class='hangman-row'>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "            <div class='hangman-column column'></div>";
+        structer_chess += "        </div>";
+        await InvokeAsync(StateHasChanged);//טוען מחדש את החלק של הhtml
+
+    }
+    /*
+    private int width_pic_grow = 0;
+    public async void WidthGrow()
+    {
+    Thread.Sleep(500);
+        width_pic_grow += 5;
+    if (width_pic_grow >= 90)
+    width_pic_grow = 90;
+    await InvokeAsync(StateHasChanged);//טוען מחדש את החלק של הhtml
+    WidthGrow();
+    }
+    */
+
+    /// <summary>
+    /// /
+    /// </summary>
+    ///
+    private string display_wined_or_lost_Word = "block";
+    private string display_playAgain = "none";
+    private string new_msg = "";
+    public async void my_msg(string msg)//פעולה שמציגה אות אחרנ אות מהקלט שלה עד שיסתיים החיבור
+    {
+        for (int i = 0; i < msg.Length; i++)
+        {
+            new_msg += msg[i];
+            await InvokeAsync(StateHasChanged);
+            Thread.Sleep(200);
+        }
+        display_wined_or_lost_Word = "none";//אין כבר צורך להראות את המילה בה ניצח
+        display_playAgain = "block";
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private bool is_finished_adding = true;
+
+    private void PlayAgain()//טוען חדש
+    {
+        // Use JavaScript to reload the page
+        JSRuntime.InvokeVoidAsync("location.reload");//command that reloads the entire page. This will reset all the state and essentially start the page from scratch
+        WordsService.Reset();
+    }
+
+    private bool isItemClick = false;
+    private async void isItemClick_change_forever() //ששואלת אותו אם הוא בטוח ורק אז עושה נכון ו..
+    {
+        isItemClick = true;//רק אז יוכל להציב מילים ולא יוכל לשנות גודל
+
+        await InvokeAsync(StateHasChanged);//html-טוען מחדש את החלק של
+    }
+
+    private string buttom_points = "🔽";
+    private bool showList = false;
+    private async void ShowList()
+    {
+        showList = !showList;
+        if (showList == true)
+            buttom_points = "🔼";
+        else
+            buttom_points = "🔽";
+        await InvokeAsync(StateHasChanged);//html-טוען מחדש את החלק של
+
+    }
+    private void ItemClick(int newLength)
+    {
+        // Handle item click here
+        Console.WriteLine($"Item clicked! Setting words array length to {newLength}");
+        // Set the length of the letters array
+        WordsService.CorrectOrder = new string[newLength];
+        WordsService.ScrambledWords = new string[newLength];
+        WordsService.MAX_WORDS2 = newLength;
+    }
+    /// <summary>
+    /// /
+    /// </summary>
+    /// <summary>
+    /// /
+    /// </summary>
+    private string word = "";
+
+    private string no_drop_up = "no-drop";
+    private string no_drop_down = "no-drop";
+    public async void cursor_no_drop()
+    {
+        if (WordsService.CanMoveup)
+        {
+            no_drop_up = "";
+        }
+        else no_drop_up = "no-drop";
+        if (WordsService.CanMoveDown)
+        {
+            no_drop_down = "";
+        }
+        else no_drop_down = "no-drop";
+        await InvokeAsync(StateHasChanged);//html-טוען מחדש את החלק של
+    }
+
+    //הפעולות יהיו מקושרות בהתאמה כפתורי הזזת מילה נבחרת למעלה/למטה.
+    private void MoveUp()
+    {
+        if (WordsService.CanMoveup)
+        {
+            WordsService.Swap(WordsService.SelectedWordIndex, WordsService.SelectedWordIndex - 1);
+            WordsService.SelectedWordIndex--;
+        }
+    }
+    private void MoveDown()
+    {
+        if (WordsService.CanMoveDown)
+        {
+            WordsService.Swap(WordsService.SelectedWordIndex, WordsService.SelectedWordIndex + 1);
+            WordsService.SelectedWordIndex++;
+        }
+    }
+
+    private string messege = "";
+    private bool is_same_words = false;
+    private void Check_Answer()
+    {
+        is_same_words = false;
+        int count = 0;
+        for (int i = 0; i < WordsService.Words.Length; i++)
+        {
+            if (WordsService.CorrectOrder[i] == WordsService.ScrambledWords[i])
+                count++;
+        }
+        if (count == WordsService.Words.Length) is_same_words = true;
+
+        if (is_same_words)
+        {
+            messege = "Good Job!";
+        }
+        else
+        {
+            messege = "..Failed..";
+
+        }
+    }
+
+    private void Add_word()
+    {
+        messege = "";
+        if (word != "")
+        {
+
+            WordsService.Add_Word2(word);
+            word = "";
+        }
+        else
+        {
+            messege = "write a word";//curser- to do..
+        }
+    }
+
+}
+

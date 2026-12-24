@@ -1,0 +1,13 @@
+# Visual Studio / IDE
+.vs/
+*.user
+*.suo
+*.slnLaunch.user
+
+# .NET build artifacts
+bin/
+obj/
+
+# Local SQL Server DB binaries
+*.mdf
+*.ldf
